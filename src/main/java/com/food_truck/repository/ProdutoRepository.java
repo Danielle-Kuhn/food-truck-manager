@@ -140,26 +140,6 @@ public class ProdutoRepository {
         }
     }
 
-    // Pesquisar produtos pelo nome
-    public List<Produto> pesquisarPorNome(String nome) {
-        EntityManager em = JPAUtil.getFactory().createEntityManager();
-
-        try {
-            return em.createQuery(
-                    "SELECT p FROM Produto p " +
-                    "JOIN FETCH p.categoria " +
-                    "WHERE LOWER(p.nome) LIKE LOWER(:nome) " +
-                    "ORDER BY p.nome",
-                    Produto.class
-            )
-            .setParameter("nome", "%" + nome + "%")
-            .getResultList();
-
-        } finally {
-            em.close();
-        }
-    }
-
     // Listar somente produtos disponíveis
     public List<Produto> listarDisponiveis() {
         EntityManager em = JPAUtil.getFactory().createEntityManager();

@@ -3,6 +3,7 @@ package com.food_truck.service;
 
 import com.food_truck.model.Cliente;
 import com.food_truck.repository.ClienteRepository;
+import com.food_truck.util.Formatador;
 
 import java.util.List;
 
@@ -81,11 +82,9 @@ public class ClienteService {
     // Pesquisar cliente pelo nome
     public List<Cliente> pesquisarPorNome(String nome) {
 
-        if (nome == null || nome.isBlank()) {
-            return listarTodos();
-        }
-
-        return repository.pesquisarPorNome(nome.trim());
+        return listarTodos().stream()
+                .filter(c -> Formatador.contem(c.getNome(), nome))
+                .toList();
     }
 
     // Validar dados do cliente

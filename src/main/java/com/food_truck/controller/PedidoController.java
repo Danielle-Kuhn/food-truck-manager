@@ -1,10 +1,12 @@
-
 package com.food_truck.controller;
 
 import com.food_truck.model.*;
 import com.food_truck.service.ClienteService;
 import com.food_truck.service.PedidoService;
 import com.food_truck.service.ProdutoService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Formatador;
+import com.food_truck.util.Navegador;
 
 import javafx.beans.binding.Bindings;
 import javafx.beans.property.ObjectProperty;
@@ -17,10 +19,6 @@ import javafx.scene.control.*;
 import javafx.util.StringConverter;
 
 import java.math.BigDecimal;
-import java.text.NumberFormat;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-
 
 public class PedidoController {
 
@@ -31,6 +29,9 @@ public class PedidoController {
     @FXML private TextField txtQuantidade;
 
     @FXML private Label lblTotal;
+
+    @FXML private Button btnRemoverItem;
+    @FXML private Button btnAtualizarStatus;
 
     @FXML private TableView<ItemPedido> tabelaItens;
     @FXML private TableColumn<ItemPedido, String> colunaItemProduto;
@@ -64,14 +65,8 @@ public class PedidoController {
     private final ObservableList<ItemPedido> itensDetalhados =
             FXCollections.observableArrayList();
 
-    private final NumberFormat moeda =
-            NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
-
     private final ObjectProperty<BigDecimal> totalPedido =
             new SimpleObjectProperty<>(BigDecimal.ZERO);
-
-    private final DateTimeFormatter formatoData =
-            DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     @FXML
     public void initialize() {
@@ -84,7 +79,7 @@ public class PedidoController {
 
         lblTotal.textProperty().bind(
                 Bindings.createStringBinding(
-                        () -> moeda.format(totalPedido.get()),
+                        () -> Formatador.moeda(totalPedido.get()),
                         totalPedido
                 )
         );
@@ -106,6 +101,14 @@ public class PedidoController {
                     }
                 });
 
+        btnRemoverItem.disableProperty().bind(
+                tabelaItens.getSelectionModel().selectedItemProperty().isNull()
+        );
+
+        btnAtualizarStatus.disableProperty().bind(
+                tabelaPedidos.getSelectionModel().selectedItemProperty().isNull()
+        );
+
         carregarDados();
         atualizarTotal();
     }
@@ -125,13 +128,13 @@ public class PedidoController {
 
         colunaItemPreco.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        moeda.format(cell.getValue().getPrecoUnitario())
+                        Formatador.moeda(cell.getValue().getPrecoUnitario())
                 )
         );
 
         colunaItemSubtotal.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        moeda.format(cell.getValue().getSubtotal())
+                        Formatador.moeda(cell.getValue().getSubtotal())
                 )
         );
 
@@ -149,13 +152,13 @@ public class PedidoController {
 
         colunaPedidoData.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        cell.getValue().getDataHora().format(formatoData)
+                        Formatador.dataHora(cell.getValue().getDataHora())
                 )
         );
 
         colunaPedidoTotal.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        moeda.format(cell.getValue().getValorTotal())
+                        Formatador.moeda(cell.getValue().getValorTotal())
                 )
         );
 
@@ -179,13 +182,13 @@ public class PedidoController {
 
         colunaDetalhePreco.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        moeda.format(cell.getValue().getPrecoUnitario())
+                        Formatador.moeda(cell.getValue().getPrecoUnitario())
                 )
         );
 
         colunaDetalheSubtotal.setCellValueFactory(cell ->
                 new SimpleStringProperty(
-                        moeda.format(cell.getValue().getSubtotal())
+                        Formatador.moeda(cell.getValue().getSubtotal())
                 )
         );
     }
@@ -211,7 +214,7 @@ public class PedidoController {
                 }
 
                 return produto.getNome() + " - "
-                        + moeda.format(produto.getPreco());
+                        + Formatador.moeda(produto.getPreco());
             }
 
             @Override
@@ -233,16 +236,11 @@ public class PedidoController {
                     )
             );
 
-            comboProduto.setItems(
-                    FXCollections.observableArrayList(
-                            produtoService.listarDisponiveis()
-                    )
-            );
-
+            carregarProdutos();
             carregarPedidos();
 
         } catch (Exception e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.ERROR,
                     "Erro",
                     "Não foi possível carregar os dados: " + e.getMessage()
@@ -255,7 +253,7 @@ public class PedidoController {
         Produto produto = comboProduto.getValue();
 
         if (produto == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione um produto."
@@ -295,7 +293,7 @@ public class PedidoController {
             atualizarTotal();
 
         } catch (NumberFormatException e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Quantidade inválida",
                     "Informe uma quantidade inteira maior que zero."
@@ -309,7 +307,7 @@ public class PedidoController {
                 tabelaItens.getSelectionModel().getSelectedItem();
 
         if (selecionado == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione um item para remover."
@@ -334,7 +332,7 @@ public class PedidoController {
         Cliente cliente = comboCliente.getValue();
 
         if (cliente == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione um cliente."
@@ -343,7 +341,7 @@ public class PedidoController {
         }
 
         if (itens.isEmpty()) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Adicione pelo menos um produto."
@@ -366,17 +364,18 @@ public class PedidoController {
 
             pedidoService.cadastrar(pedido);
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.INFORMATION,
                     "Sucesso",
                     "Pedido cadastrado com sucesso!"
             );
 
             limparPedido();
+            carregarProdutos();
             carregarPedidos();
 
         } catch (Exception e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.ERROR,
                     "Erro ao salvar",
                     e.getMessage()
@@ -393,7 +392,7 @@ public class PedidoController {
         StatusPedido novoStatus = comboStatus.getValue();
 
         if (selecionado == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione um pedido na tabela."
@@ -402,11 +401,21 @@ public class PedidoController {
         }
 
         if (novoStatus == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione o novo status."
             );
+            return;
+        }
+
+        // Finalizar ou cancelar não pode ser desfeito.
+        if (novoStatus.isEncerrado() && !selecionado.getStatus().isEncerrado()
+                && !Alertas.confirmar(
+                        "Encerrar pedido",
+                        "O pedido " + selecionado.getId() + " passará para \""
+                        + novoStatus + "\" e não poderá mais ser alterado. Continuar?"
+                )) {
             return;
         }
 
@@ -416,16 +425,17 @@ public class PedidoController {
                     novoStatus
             );
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.INFORMATION,
                     "Sucesso",
                     "Status atualizado com sucesso."
             );
 
+            carregarProdutos();
             carregarPedidos();
 
         } catch (Exception e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -443,6 +453,14 @@ public class PedidoController {
         atualizarTotal();
     }
 
+    private void carregarProdutos() {
+        comboProduto.setItems(
+                FXCollections.observableArrayList(
+                        produtoService.listarDisponiveis()
+                )
+        );
+    }
+
     private void carregarPedidos() {
         pedidos.setAll(pedidoService.listarTodos());
     }
@@ -453,33 +471,6 @@ public class PedidoController {
 
     @FXML
     private void voltarAoMenu() {
-        try {
-            javafx.scene.Parent tela =
-                    javafx.fxml.FXMLLoader.load(
-                            getClass().getResource("/view/principal.fxml")
-                    );
-
-            tabelaPedidos.getScene().setRoot(tela);
-
-        } catch (Exception e) {
-            mostrarMensagem(
-                    Alert.AlertType.ERROR,
-                    "Erro",
-                    "Não foi possível voltar ao menu."
-            );
-            e.printStackTrace();
-        }
-    }
-
-    private void mostrarMensagem(
-            Alert.AlertType tipo,
-            String titulo,
-            String mensagem
-    ) {
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensagem);
-        alerta.showAndWait();
+        Navegador.abrirMenu(tabelaPedidos);
     }
 }

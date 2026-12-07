@@ -1,10 +1,12 @@
-
 package com.food_truck.controller;
 
 import com.food_truck.model.Categoria;
 import com.food_truck.model.Produto;
 import com.food_truck.service.CategoriaService;
 import com.food_truck.service.ProdutoService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Formatador;
+import com.food_truck.util.Navegador;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -12,7 +14,6 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.control.Alert.AlertType;
-import javafx.scene.layout.*;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.util.StringConverter;
 
@@ -21,7 +22,7 @@ import java.math.BigDecimal;
 public class ProdutoController {
 
     @FXML private TextField txtNome;
-    @FXML private TextField txtDescricao;
+    @FXML private TextArea txtDescricao;
     @FXML private TextField txtPreco;
     @FXML private TextField txtEstoque;
     @FXML private TextField txtPesquisa;
@@ -32,12 +33,13 @@ public class ProdutoController {
     @FXML private TableColumn<Produto, Long> colunaId;
     @FXML private TableColumn<Produto, String> colunaNome;
     @FXML private TableColumn<Produto, String> colunaDescricao;
-    @FXML private TableColumn<Produto, BigDecimal> colunaPreco;
+    @FXML private TableColumn<Produto, String> colunaPreco;
     @FXML private TableColumn<Produto, String> colunaCategoria;
     @FXML private TableColumn<Produto, String> colunaDisponivel;
     @FXML private TableColumn<Produto, String> colunaEstoque;
 
     @FXML private Button btnSalvar;
+    @FXML private Button btnExcluir;
 
     private final ProdutoService produtoService = new ProdutoService();
     private final CategoriaService categoriaService = new CategoriaService();
@@ -62,8 +64,10 @@ public class ProdutoController {
                 new PropertyValueFactory<>("descricao")
         );
 
-        colunaPreco.setCellValueFactory(
-                new PropertyValueFactory<>("preco")
+        colunaPreco.setCellValueFactory(cell ->
+                new SimpleStringProperty(
+                        Formatador.moeda(cell.getValue().getPreco())
+                )
         );
 
         colunaCategoria.setCellValueFactory(cell ->
@@ -131,6 +135,10 @@ public class ProdutoController {
                 (observable, anterior, atual) -> pesquisar()
         );
 
+        btnExcluir.disableProperty().bind(
+                tabelaProdutos.getSelectionModel().selectedItemProperty().isNull()
+        );
+
         carregarProdutos();
     }
 
@@ -148,15 +156,16 @@ public class ProdutoController {
             }
 
             BigDecimal preco = new BigDecimal(
-                    txtPreco.getText().replace(",", ".")
+                    txtPreco.getText().trim().replace(",", ".")
             );
 
+            // Altera uma cópia do banco: se a validação falhar, a tabela continua correta.
             Produto produto;
 
             if (produtoSelecionado == null) {
                 produto = new Produto();
             } else {
-                produto = produtoSelecionado;
+                produto = produtoService.buscarPorId(produtoSelecionado.getId());
             }
 
             produto.setNome(txtNome.getText());
@@ -172,7 +181,7 @@ public class ProdutoController {
 
                 produtoService.cadastrar(produto);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         AlertType.INFORMATION,
                         "Sucesso",
                         "Produto cadastrado com sucesso."
@@ -182,7 +191,7 @@ public class ProdutoController {
 
                 produtoService.atualizar(produto);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         AlertType.INFORMATION,
                         "Sucesso",
                         "Produto atualizado com sucesso."
@@ -194,7 +203,7 @@ public class ProdutoController {
 
         } catch (NumberFormatException e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.WARNING,
                     "Preço ou estoque inválido",
                     "Informe um preço válido (ex.: 12.50) e uma quantidade inteira de estoque (ex.: 30)."
@@ -202,7 +211,7 @@ public class ProdutoController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -218,7 +227,7 @@ public class ProdutoController {
                 .getSelectedItem();
 
         if (selecionado == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.WARNING,
                     "Atenção",
                     "Selecione um produto para excluir."
@@ -226,11 +235,18 @@ public class ProdutoController {
             return;
         }
 
+        if (!Alertas.confirmar(
+                "Excluir produto",
+                "Deseja excluir o produto \"" + selecionado.getNome() + "\"?"
+        )) {
+            return;
+        }
+
         try {
 
             produtoService.excluir(selecionado.getId());
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.INFORMATION,
                     "Sucesso",
                     "Produto excluído com sucesso."
@@ -241,7 +257,7 @@ public class ProdutoController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -259,7 +275,7 @@ public class ProdutoController {
                     )
             );
         } catch (Exception e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro na pesquisa",
                     e.getMessage()
@@ -288,37 +304,10 @@ public class ProdutoController {
 
     @FXML
     private void voltarAoMenu() {
-
-        try {
-            javafx.scene.Parent tela =
-                    javafx.fxml.FXMLLoader.load(
-                            getClass().getResource("/view/principal.fxml")
-                    );
-
-            tabelaProdutos.getScene().setRoot(tela);
-
-        } catch (Exception e) {
-            mostrarMensagem(
-                    AlertType.ERROR,
-                    "Erro",
-                    "Não foi possível voltar ao menu."
-            );
-        }
+        Navegador.abrirMenu(tabelaProdutos);
     }
 
     private void carregarProdutos() {
         produtos.setAll(produtoService.listarTodos());
-    }
-
-    private void mostrarMensagem(
-            AlertType tipo,
-            String titulo,
-            String mensagem
-    ) {
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensagem);
-        alerta.showAndWait();
     }
 }

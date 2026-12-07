@@ -1,8 +1,9 @@
-
 package com.food_truck.controller;
 
 import com.food_truck.model.Cliente;
 import com.food_truck.service.ClienteService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Navegador;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -25,6 +26,7 @@ public class ClienteController {
     @FXML private TableColumn<Cliente, String> colunaEmail;
 
     @FXML private Button btnSalvar;
+    @FXML private Button btnExcluir;
 
     private final ClienteService service = new ClienteService();
 
@@ -74,6 +76,10 @@ public class ClienteController {
                 (observable, anterior, atual) -> pesquisar()
         );
 
+        btnExcluir.disableProperty().bind(
+                tabelaClientes.getSelectionModel().selectedItemProperty().isNull()
+        );
+
         carregarClientes();
     }
 
@@ -82,12 +88,13 @@ public class ClienteController {
 
         try {
 
+            // Altera uma cópia do banco: se a validação falhar, a tabela continua correta.
             Cliente cliente;
 
             if (clienteSelecionado == null) {
                 cliente = new Cliente();
             } else {
-                cliente = clienteSelecionado;
+                cliente = service.buscarPorId(clienteSelecionado.getId());
             }
 
             cliente.setNome(txtNome.getText());
@@ -98,7 +105,7 @@ public class ClienteController {
 
                 service.cadastrar(cliente);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         AlertType.INFORMATION,
                         "Sucesso",
                         "Cliente cadastrado com sucesso."
@@ -108,7 +115,7 @@ public class ClienteController {
 
                 service.atualizar(cliente);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         AlertType.INFORMATION,
                         "Sucesso",
                         "Cliente atualizado com sucesso."
@@ -120,7 +127,7 @@ public class ClienteController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -136,7 +143,7 @@ public class ClienteController {
                 .getSelectedItem();
 
         if (selecionado == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.WARNING,
                     "Atenção",
                     "Selecione um cliente para excluir."
@@ -144,11 +151,18 @@ public class ClienteController {
             return;
         }
 
+        if (!Alertas.confirmar(
+                "Excluir cliente",
+                "Deseja excluir o cliente \"" + selecionado.getNome() + "\"?"
+        )) {
+            return;
+        }
+
         try {
 
             service.excluir(selecionado.getId());
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.INFORMATION,
                     "Sucesso",
                     "Cliente excluído com sucesso."
@@ -159,7 +173,7 @@ public class ClienteController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -175,7 +189,7 @@ public class ClienteController {
                     service.pesquisarPorNome(txtPesquisa.getText())
             );
         } catch (Exception e) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     AlertType.ERROR,
                     "Erro",
                     e.getMessage()
@@ -200,37 +214,10 @@ public class ClienteController {
 
     @FXML
     private void voltarAoMenu() {
-
-        try {
-            javafx.scene.Parent tela =
-                    javafx.fxml.FXMLLoader.load(
-                            getClass().getResource("/view/principal.fxml")
-                    );
-
-            tabelaClientes.getScene().setRoot(tela);
-
-        } catch (Exception e) {
-            mostrarMensagem(
-                    AlertType.ERROR,
-                    "Erro",
-                    "Não foi possível voltar ao menu."
-            );
-        }
+        Navegador.abrirMenu(tabelaClientes);
     }
 
     private void carregarClientes() {
         clientes.setAll(service.listarTodos());
-    }
-
-    private void mostrarMensagem(
-            AlertType tipo,
-            String titulo,
-            String mensagem
-    ) {
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensagem);
-        alerta.showAndWait();
     }
 }

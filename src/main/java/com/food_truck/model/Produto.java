@@ -7,6 +7,8 @@ import java.math.BigDecimal;
 @Table(name = "produtos")
 public class Produto {
 
+    private static final int ESTOQUE_MINIMO = 5;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -82,6 +84,10 @@ public class Produto {
 
     public Integer getEstoque() {
         return estoque == null ? 0 : estoque;
+    }
+
+    public boolean isEstoqueBaixo() {
+        return getEstoque() <= ESTOQUE_MINIMO;
     }
 
     public void setEstoque(Integer estoque) {

@@ -62,7 +62,8 @@
                     <Button text="Limpar"
                             onAction="#limpar"/>
 
-                    <Button text="Excluir selecionada"
+                    <Button fx:id="btnExcluir"
+                            text="Excluir selecionada"
                             onAction="#excluir"
                             style="-fx-background-color: #c62828; -fx-text-fill: white;"/>
                 </HBox>
@@ -70,6 +71,9 @@
 
             <Label text="Categorias cadastradas"
                    style="-fx-font-size: 17px; -fx-font-weight: bold;"/>
+
+            <TextField fx:id="txtPesquisa"
+                       promptText="Pesquisar categoria pelo nome..."/>
 
             <TableView fx:id="tabelaCategorias"
                        VBox.vgrow="ALWAYS">

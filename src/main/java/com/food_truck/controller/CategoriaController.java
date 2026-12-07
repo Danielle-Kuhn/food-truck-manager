@@ -1,8 +1,9 @@
-
 package com.food_truck.controller;
 
 import com.food_truck.model.Categoria;
 import com.food_truck.service.CategoriaService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Navegador;
 
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -36,6 +37,12 @@ public class CategoriaController {
 
     @FXML
     private Button btnSalvar;
+
+    @FXML
+    private Button btnExcluir;
+
+    @FXML
+    private TextField txtPesquisa;
 
     private final CategoriaService service = new CategoriaService();
 
@@ -73,34 +80,22 @@ public class CategoriaController {
                     }
                 });
 
+        btnExcluir.disableProperty().bind(
+                tabelaCategorias.getSelectionModel().selectedItemProperty().isNull()
+        );
+
+        txtPesquisa.textProperty().addListener(
+                (observable, anterior, atual) -> pesquisar()
+        );
+
         carregarCategorias();
     }
 
-
     @FXML
     private void voltarAoMenu() {
-
-        try {
-
-            javafx.scene.Parent tela = javafx.fxml.FXMLLoader.load(
-                    getClass().getResource("/view/principal.fxml")
-            );
-
-            tabelaCategorias.getScene().setRoot(tela);
-
-        } catch (Exception e) {
-
-            mostrarMensagem(
-                    Alert.AlertType.ERROR,
-                    "Erro",
-                    "Não foi possível voltar ao menu."
-            );
-
-            e.printStackTrace();
-        }
+        Navegador.abrirMenu(tabelaCategorias);
     }
 
-    
     @FXML
     private void salvar() {
 
@@ -115,7 +110,7 @@ public class CategoriaController {
 
                 service.cadastrar(categoria);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         Alert.AlertType.INFORMATION,
                         "Sucesso",
                         "Categoria cadastrada com sucesso."
@@ -123,12 +118,16 @@ public class CategoriaController {
 
             } else {
 
-                categoriaSelecionada.setNome(txtNome.getText());
-                categoriaSelecionada.setDescricao(txtDescricao.getText());
+                // Altera uma cópia do banco: se a validação falhar, a tabela continua correta.
+                Categoria categoria = service.buscarPorId(
+                        categoriaSelecionada.getId()
+                );
+                categoria.setNome(txtNome.getText());
+                categoria.setDescricao(txtDescricao.getText());
 
-                service.atualizar(categoriaSelecionada);
+                service.atualizar(categoria);
 
-                mostrarMensagem(
+                Alertas.mostrar(
                         Alert.AlertType.INFORMATION,
                         "Sucesso",
                         "Categoria atualizada com sucesso."
@@ -140,14 +139,13 @@ public class CategoriaController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.ERROR,
                     "Erro",
                     e.getMessage()
             );
         }
     }
-
 
     @FXML
     private void excluir() {
@@ -157,7 +155,7 @@ public class CategoriaController {
                 .getSelectedItem();
 
         if (selecionada == null) {
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.WARNING,
                     "Atenção",
                     "Selecione uma categoria para excluir."
@@ -165,11 +163,18 @@ public class CategoriaController {
             return;
         }
 
+        if (!Alertas.confirmar(
+                "Excluir categoria",
+                "Deseja excluir a categoria \"" + selecionada.getNome() + "\"?"
+        )) {
+            return;
+        }
+
         try {
 
             service.excluir(selecionada.getId());
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.INFORMATION,
                     "Sucesso",
                     "Categoria excluída com sucesso."
@@ -180,9 +185,24 @@ public class CategoriaController {
 
         } catch (Exception e) {
 
-            mostrarMensagem(
+            Alertas.mostrar(
                     Alert.AlertType.ERROR,
                     "Erro",
+                    e.getMessage()
+            );
+        }
+    }
+
+    private void pesquisar() {
+
+        try {
+            categorias.setAll(
+                    service.pesquisarPorNome(txtPesquisa.getText())
+            );
+        } catch (Exception e) {
+            Alertas.mostrar(
+                    Alert.AlertType.ERROR,
+                    "Erro na pesquisa",
                     e.getMessage()
             );
         }
@@ -193,6 +213,7 @@ public class CategoriaController {
 
         txtNome.clear();
         txtDescricao.clear();
+        txtPesquisa.clear();
 
         categoriaSelecionada = null;
 
@@ -205,19 +226,4 @@ public class CategoriaController {
 
         categorias.setAll(service.listarTodos());
     }
-
-    private void mostrarMensagem(
-            Alert.AlertType tipo,
-            String titulo,
-            String mensagem
-    ) {
-
-        Alert alerta = new Alert(tipo);
-        alerta.setTitle(titulo);
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensagem);
-        alerta.showAndWait();
-    }
-
-
 }

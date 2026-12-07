@@ -14,7 +14,7 @@
             <TableColumn fx:id="colProduto" text="Produto" prefWidth="240"/><TableColumn fx:id="colCategoria" text="Categoria" prefWidth="180"/>
             <TableColumn fx:id="colQuantidade" text="Quantidade" prefWidth="130"/><TableColumn fx:id="colSituacao" text="Situação" prefWidth="150"/>
         </columns></TableView>
-        <HBox spacing="10" alignment="CENTER_LEFT"><Label text="Nova quantidade:"/><TextField fx:id="txtQuantidade" promptText="Quantidade" prefWidth="130"/><Button text="Atualizar estoque" onAction="#salvar" style="-fx-background-color: #2e7d32; -fx-text-fill: white;"/></HBox>
+        <HBox spacing="10" alignment="CENTER_LEFT"><Label text="Nova quantidade:"/><TextField fx:id="txtQuantidade" promptText="Quantidade" prefWidth="130"/><Button fx:id="btnSalvar" text="Atualizar estoque" onAction="#salvar" style="-fx-background-color: #2e7d32; -fx-text-fill: white;"/></HBox>
         <Label text="O estoque é baixado automaticamente quando um pedido é salvo." style="-fx-text-fill: #607d8b;"/>
     </VBox></center>
 </BorderPane>

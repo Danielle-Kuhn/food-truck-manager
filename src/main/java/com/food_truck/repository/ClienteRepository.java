@@ -127,23 +127,4 @@ public class ClienteRepository {
             em.close();
         }
     }
-
-    // Pesquisar clientes pelo nome
-    public List<Cliente> pesquisarPorNome(String nome) {
-        EntityManager em = JPAUtil.getFactory().createEntityManager();
-
-        try {
-            return em.createQuery(
-                    "SELECT c FROM Cliente c " +
-                    "WHERE LOWER(c.nome) LIKE LOWER(:nome) " +
-                    "ORDER BY c.nome",
-                    Cliente.class
-            )
-            .setParameter("nome", "%" + nome + "%")
-            .getResultList();
-
-        } finally {
-            em.close();
-        }
-    }
 }

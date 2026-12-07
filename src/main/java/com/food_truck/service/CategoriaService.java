@@ -3,6 +3,7 @@ package com.food_truck.service;
 
 import com.food_truck.model.Categoria;
 import com.food_truck.repository.CategoriaRepository;
+import com.food_truck.util.Formatador;
 
 import java.util.List;
 
@@ -38,6 +39,13 @@ public class CategoriaService {
 
     public List<Categoria> listarTodos() {
         return repository.listarTodos();
+    }
+
+    public List<Categoria> pesquisarPorNome(String nome) {
+
+        return listarTodos().stream()
+                .filter(c -> Formatador.contem(c.getNome(), nome))
+                .toList();
     }
 
     public Categoria buscarPorId(Long id) {
@@ -109,7 +117,4 @@ public class CategoriaService {
             );
         }
     }
-    
-
-
 }

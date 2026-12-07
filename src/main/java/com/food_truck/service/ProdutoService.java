@@ -5,6 +5,7 @@ import com.food_truck.model.Categoria;
 import com.food_truck.model.Produto;
 import com.food_truck.repository.CategoriaRepository;
 import com.food_truck.repository.ProdutoRepository;
+import com.food_truck.util.Formatador;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -89,13 +90,9 @@ public class ProdutoService {
     // Pesquisar por nome
     public List<Produto> pesquisarPorNome(String nome) {
 
-        if (nome == null) {
-            throw new IllegalArgumentException(
-                    "Informe um nome para pesquisar."
-            );
-        }
-
-        return produtoRepository.pesquisarPorNome(nome.trim());
+        return listarTodos().stream()
+                .filter(p -> Formatador.contem(p.getNome(), nome))
+                .toList();
     }
 
     // Listar produtos disponíveis

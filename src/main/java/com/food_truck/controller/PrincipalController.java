@@ -1,13 +1,9 @@
-
 package com.food_truck.controller;
 
-import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.control.Alert;
-import javafx.scene.layout.BorderPane;
+import com.food_truck.util.Navegador;
 
-import java.io.IOException;
+import javafx.fxml.FXML;
+import javafx.scene.layout.BorderPane;
 
 public class PrincipalController {
 
@@ -34,57 +30,27 @@ public class PrincipalController {
         abrirTela("/view/pedidos.fxml");
     }
 
+    @FXML
+    private void abrirDashboard() {
+        abrirTela("/view/dashboard.fxml");
+    }
 
     @FXML
-    private void abrirDashboard() { abrirTela("/view/dashboard.fxml"); }
+    private void abrirRelatorios() {
+        abrirTela("/view/relatorios.fxml");
+    }
 
     @FXML
-    private void abrirRelatorios() { abrirTela("/view/relatorios.fxml"); }
-
-    @FXML
-    private void abrirEstoque() { abrirTela("/view/estoque.fxml"); }
+    private void abrirEstoque() {
+        abrirTela("/view/estoque.fxml");
+    }
 
     @FXML
     private void sair() {
-        try {
-            Parent tela = FXMLLoader.load(getClass().getResource("/view/login.fxml"));
-            painelPrincipal.getScene().setRoot(tela);
-        } catch (IOException e) {
-            mostrarErro("Não foi possível voltar à tela de login.");
-        }
+        abrirTela("/view/login.fxml");
     }
 
     private void abrirTela(String caminho) {
-
-        try {
-
-            Parent tela = FXMLLoader.load(
-                    getClass().getResource(caminho)
-            );
-
-            painelPrincipal.getScene().setRoot(tela);
-
-        } catch (IOException | NullPointerException e) {
-
-            mostrarErro(
-                    "Não foi possível abrir a tela solicitada."
-            );
-
-            e.printStackTrace();
-        }
-    }
-
-    private void mostrarErro(String mensagem) {
-
-        Alert alerta = new Alert(Alert.AlertType.ERROR);
-        alerta.setTitle("Erro");
-        alerta.setHeaderText(null);
-        alerta.setContentText(mensagem);
-        alerta.showAndWait();
-    }
-
-    @FXML
-    private void initialize() {
-        // Hint: initialize() will be called when the associated FXML has been completely loaded.
+        Navegador.abrir(painelPrincipal, caminho);
     }
 }

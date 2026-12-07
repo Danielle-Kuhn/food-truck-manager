@@ -2,66 +2,121 @@ package com.food_truck.controller;
 
 import com.food_truck.model.Pedido;
 import com.food_truck.model.Produto;
-import com.food_truck.repository.PedidoRepository;
-import com.food_truck.repository.ProdutoRepository;
+import com.food_truck.model.StatusPedido;
+import com.food_truck.service.PedidoService;
+import com.food_truck.service.ProdutoService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Formatador;
+import com.food_truck.util.Navegador;
+
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
-import javafx.scene.Parent;
-import javafx.fxml.FXMLLoader;
 import javafx.scene.chart.BarChart;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
+
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 public class DashboardController {
-    @FXML private Label lblPedidos, lblFaturamento, lblClientes, lblEstoqueBaixo;
+
+    private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
+
+    @FXML private Label lblPedidos;
+    @FXML private Label lblFaturamento;
+    @FXML private Label lblClientes;
+    @FXML private Label lblEstoqueBaixo;
     @FXML private BarChart<String, Number> graficoVendas;
-    private final PedidoRepository pedidosRepo = new PedidoRepository();
-    private final ProdutoRepository produtosRepo = new ProdutoRepository();
 
-    @FXML public void initialize() { carregarDashboard(); }
+    private final PedidoService pedidoService = new PedidoService();
+    private final ProdutoService produtoService = new ProdutoService();
 
-    private void carregarDashboard() {
+    @FXML
+    public void initialize() {
+        atualizar();
+    }
+
+    @FXML
+    private void atualizar() {
         try {
-            List<Pedido> pedidos = pedidosRepo.listarTodos();
-            List<Produto> produtos = produtosRepo.listarTodos();
-            List<Pedido> validos = pedidos.stream()
-                    .filter(p -> p.getStatus() != com.food_truck.model.StatusPedido.CANCELADO).toList();
-            List<Pedido> concluidos = pedidos.stream()
-                    .filter(p -> p.getStatus() == com.food_truck.model.StatusPedido.FINALIZADO).toList();
-            BigDecimal faturamento = concluidos.stream().map(Pedido::getValorTotal)
-                    .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
-            long clientes = validos.stream().map(p -> p.getCliente().getId()).distinct().count();
-            long estoqueBaixo = produtos.stream().filter(p -> p.getEstoque() <= 5).count();
-            lblPedidos.setText(String.valueOf(validos.size()));
-            lblFaturamento.setText("R$ " + faturamento.setScale(2, java.math.RoundingMode.HALF_UP).toString().replace('.', ','));
-            lblClientes.setText(String.valueOf(clientes));
-            lblEstoqueBaixo.setText(String.valueOf(estoqueBaixo));
+            List<Pedido> pedidos = pedidoService.listarTodos();
 
-            Map<java.time.LocalDate, BigDecimal> porDia = concluidos.stream().collect(Collectors.groupingBy(
-                    p -> p.getDataHora().toLocalDate(),
-                    TreeMap::new, Collectors.mapping(Pedido::getValorTotal,
-                            Collectors.reducing(BigDecimal.ZERO, BigDecimal::add))));
-            XYChart.Series<String, Number> serie = new XYChart.Series<>();
-            serie.setName("Faturamento (R$)");
-            porDia.forEach((dia, valor) -> serie.getData().add(
-                    new XYChart.Data<>(dia.format(DateTimeFormatter.ofPattern("dd/MM")), valor.doubleValue())));
-            graficoVendas.setData(FXCollections.observableArrayList(serie));
-        } catch (Exception e) { mostrarErro(e.getMessage()); }
+            List<Pedido> finalizados = pedidos.stream()
+                    .filter(p -> p.getStatus() == StatusPedido.FINALIZADO)
+                    .toList();
+
+            mostrarIndicadores(pedidos, finalizados);
+            mostrarGrafico(finalizados);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            Alertas.mostrar(
+                    Alert.AlertType.ERROR,
+                    "Erro",
+                    "Não foi possível carregar os indicadores."
+            );
+        }
     }
 
-    @FXML private void atualizar() { carregarDashboard(); }
-    @FXML private void voltarAoMenu() { navegar("/view/principal.fxml"); }
-    @FXML private void abrirRelatorios() { navegar("/view/relatorios.fxml"); }
-    private void navegar(String caminho) {
-        try { Parent p = FXMLLoader.load(getClass().getResource(caminho)); graficoVendas.getScene().setRoot(p); }
-        catch (Exception e) { mostrarErro("Não foi possível abrir a tela: " + e.getMessage()); }
+    private void mostrarIndicadores(List<Pedido> pedidos, List<Pedido> finalizados) {
+        List<Pedido> validos = pedidos.stream()
+                .filter(p -> p.getStatus() != StatusPedido.CANCELADO)
+                .toList();
+
+        BigDecimal faturamento = finalizados.stream()
+                .map(Pedido::getValorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        long clientes = validos.stream()
+                .map(p -> p.getCliente().getId())
+                .distinct()
+                .count();
+
+        long estoqueBaixo = produtoService.listarTodos().stream()
+                .filter(Produto::isEstoqueBaixo)
+                .count();
+
+        lblPedidos.setText(String.valueOf(validos.size()));
+        lblFaturamento.setText(Formatador.moeda(faturamento));
+        lblClientes.setText(String.valueOf(clientes));
+        lblEstoqueBaixo.setText(String.valueOf(estoqueBaixo));
     }
-    private void mostrarErro(String msg) {
-        Alert a = new Alert(Alert.AlertType.ERROR); a.setTitle("Erro"); a.setHeaderText(null); a.setContentText(msg); a.showAndWait();
+
+    private void mostrarGrafico(List<Pedido> finalizados) {
+        Map<LocalDate, BigDecimal> totalPorDia = finalizados.stream()
+                .collect(Collectors.groupingBy(
+                        p -> p.getDataHora().toLocalDate(),
+                        TreeMap::new,
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                Pedido::getValorTotal,
+                                BigDecimal::add
+                        )
+                ));
+
+        XYChart.Series<String, Number> serie = new XYChart.Series<>();
+        serie.setName("Faturamento (R$)");
+
+        totalPorDia.forEach((dia, total) ->
+                serie.getData().add(new XYChart.Data<>(dia.format(DIA), total))
+        );
+
+        graficoVendas.setData(FXCollections.observableArrayList(List.of(serie)));
+    }
+
+    @FXML
+    private void voltarAoMenu() {
+        Navegador.abrirMenu(graficoVendas);
+    }
+
+    @FXML
+    private void abrirRelatorios() {
+        Navegador.abrir(graficoVendas, "/view/relatorios.fxml");
     }
 }

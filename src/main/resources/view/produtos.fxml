@@ -45,8 +45,10 @@
                            promptText="Nome do produto"/>
 
                 <Label text="Descrição"/>
-                <TextField fx:id="txtDescricao"
-                           promptText="Descrição do produto"/>
+                <TextArea fx:id="txtDescricao"
+                          promptText="Descrição do produto"
+                          prefRowCount="2"
+                          wrapText="true"/>
 
                 <Label text="Preço"/>
                 <TextField fx:id="txtPreco"
@@ -73,7 +75,8 @@
                     <Button text="Limpar"
                             onAction="#limpar"/>
 
-                    <Button text="Excluir selecionado"
+                    <Button fx:id="btnExcluir"
+                            text="Excluir selecionado"
                             onAction="#excluir"
                             style="-fx-background-color: #c62828; -fx-text-fill: white;"/>
                 </HBox>

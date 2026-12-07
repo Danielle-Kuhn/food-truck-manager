@@ -2,87 +2,207 @@ package com.food_truck.controller;
 
 import com.food_truck.model.Pedido;
 import com.food_truck.model.StatusPedido;
-import com.food_truck.repository.PedidoRepository;
+import com.food_truck.service.PedidoService;
+import com.food_truck.util.Alertas;
+import com.food_truck.util.Formatador;
+import com.food_truck.util.Navegador;
+
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.control.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
+
 import java.io.File;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.List;
-import java.util.Locale;
+import java.util.stream.Collectors;
 
 public class RelatorioController {
-    @FXML private DatePicker dataInicio, dataFim;
+
+    private static final String TITULO = "Relatórios";
+    private static final String TODOS = "Todos";
+
+    // O marcador inicial (BOM) faz o Excel reconhecer os acentos.
+    private static final String CABECALHO_CSV = "﻿Pedido;Cliente;Data;Status;Total\n";
+
+    @FXML private DatePicker dataInicio;
+    @FXML private DatePicker dataFim;
     @FXML private TextField txtCliente;
     @FXML private ComboBox<String> comboStatus;
     @FXML private TableView<Pedido> tabela;
-    @FXML private TableColumn<Pedido,String> colId,colCliente,colData,colStatus,colTotal;
+    @FXML private TableColumn<Pedido, String> colId;
+    @FXML private TableColumn<Pedido, String> colCliente;
+    @FXML private TableColumn<Pedido, String> colData;
+    @FXML private TableColumn<Pedido, String> colStatus;
+    @FXML private TableColumn<Pedido, String> colTotal;
     @FXML private Label lblResumo;
-    private final PedidoRepository repository = new PedidoRepository();
-    private final ObservableList<Pedido> exibidos = FXCollections.observableArrayList();
+
+    private final PedidoService service = new PedidoService();
+
+    private final ObservableList<Pedido> exibidos =
+            FXCollections.observableArrayList();
+
     private List<Pedido> todos = List.of();
-    private final DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    @FXML public void initialize() {
-        comboStatus.setItems(FXCollections.observableArrayList("Todos", "ABERTO", "EM_PREPARACAO", "PRONTO", "FINALIZADO", "CANCELADO"));
-        comboStatus.setValue("Todos");
-        colId.setCellValueFactory(c -> new SimpleStringProperty(String.valueOf(c.getValue().getId())));
-        colCliente.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCliente().getNome()));
-        colData.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getDataHora().format(fmt)));
-        colStatus.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus().name()));
-        colTotal.setCellValueFactory(c -> new SimpleStringProperty("R$ " + c.getValue().getValorTotal().toString().replace('.', ',')));
+    @FXML
+    public void initialize() {
+        comboStatus.getItems().add(TODOS);
+        for (StatusPedido status : StatusPedido.values()) {
+            comboStatus.getItems().add(status.toString());
+        }
+        comboStatus.setValue(TODOS);
+
+        colId.setCellValueFactory(c ->
+                new SimpleStringProperty(String.valueOf(c.getValue().getId())));
+        colCliente.setCellValueFactory(c ->
+                new SimpleStringProperty(c.getValue().getCliente().getNome()));
+        colData.setCellValueFactory(c ->
+                new SimpleStringProperty(Formatador.dataHora(c.getValue().getDataHora())));
+        colStatus.setCellValueFactory(c ->
+                new SimpleStringProperty(c.getValue().getStatus().toString()));
+        colTotal.setCellValueFactory(c ->
+                new SimpleStringProperty(Formatador.moeda(c.getValue().getValorTotal())));
+
         tabela.setItems(exibidos);
-        carregar();
+
+        todos = service.listarTodos();
+        filtrar();
     }
 
-    private void carregar() { todos = repository.listarTodos(); filtrar(); }
+    @FXML
+    private void filtrar() {
+        LocalDate inicio = dataInicio.getValue();
+        LocalDate fim = dataFim.getValue();
 
-    @FXML private void filtrar() {
+        if (inicio != null && fim != null && fim.isBefore(inicio)) {
+            Alertas.mostrar(
+                    Alert.AlertType.WARNING,
+                    TITULO,
+                    "A data final não pode ser anterior à inicial."
+            );
+            return;
+        }
+
+        exibidos.setAll(
+                todos.stream()
+                        .filter(p -> estaNoPeriodo(p, inicio, fim))
+                        .filter(p -> Formatador.contem(
+                                p.getCliente().getNome(), txtCliente.getText()))
+                        .filter(p -> possuiStatus(p, comboStatus.getValue()))
+                        .toList()
+        );
+
+        atualizarResumo();
+    }
+
+    private boolean estaNoPeriodo(Pedido pedido, LocalDate inicio, LocalDate fim) {
+        LocalDate data = pedido.getDataHora().toLocalDate();
+
+        return (inicio == null || !data.isBefore(inicio))
+                && (fim == null || !data.isAfter(fim));
+    }
+
+    private boolean possuiStatus(Pedido pedido, String status) {
+        return TODOS.equals(status) || pedido.getStatus().toString().equals(status);
+    }
+
+    private void atualizarResumo() {
+        BigDecimal total = exibidos.stream()
+                .filter(p -> p.getStatus() != StatusPedido.CANCELADO)
+                .map(Pedido::getValorTotal)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        lblResumo.setText(
+                exibidos.size() + " pedido(s) | Total dos pedidos não cancelados: "
+                + Formatador.moeda(total)
+        );
+    }
+
+    @FXML
+    private void limparFiltros() {
+        dataInicio.setValue(null);
+        dataFim.setValue(null);
+        txtCliente.clear();
+        comboStatus.setValue(TODOS);
+        filtrar();
+    }
+
+    @FXML
+    private void exportarCsv() {
+        if (exibidos.isEmpty()) {
+            Alertas.mostrar(
+                    Alert.AlertType.INFORMATION,
+                    TITULO,
+                    "Não há registros para exportar."
+            );
+            return;
+        }
+
+        FileChooser seletor = new FileChooser();
+        seletor.setTitle("Exportar relatório CSV");
+        seletor.setInitialFileName("relatorio_pedidos.csv");
+        seletor.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("Arquivo CSV", "*.csv")
+        );
+
+        File arquivo = seletor.showSaveDialog(tabela.getScene().getWindow());
+
+        if (arquivo == null) {
+            return;
+        }
+
         try {
-            LocalDate inicio = dataInicio.getValue(), fim = dataFim.getValue();
-            if (inicio != null && fim != null && fim.isBefore(inicio)) throw new IllegalArgumentException("A data final não pode ser anterior à inicial.");
-            String cliente = txtCliente.getText() == null ? "" : txtCliente.getText().trim().toLowerCase(Locale.ROOT);
-            String status = comboStatus.getValue();
-            List<Pedido> filtrados = todos.stream().filter(p -> inicio == null || !p.getDataHora().toLocalDate().isBefore(inicio))
-                    .filter(p -> fim == null || !p.getDataHora().toLocalDate().isAfter(fim))
-                    .filter(p -> cliente.isEmpty() || p.getCliente().getNome().toLowerCase(Locale.ROOT).contains(cliente))
-                    .filter(p -> status == null || status.equals("Todos") || p.getStatus().name().equals(status)).toList();
-            exibidos.setAll(filtrados);
-            BigDecimal total = filtrados.stream().filter(p -> p.getStatus() != StatusPedido.CANCELADO)
-                    .map(Pedido::getValorTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
-            lblResumo.setText(filtrados.size() + " pedido(s) | Total dos pedidos não cancelados: R$ " + total.toString().replace('.', ','));
-        } catch (Exception e) { alerta(Alert.AlertType.WARNING, e.getMessage()); }
+            String linhas = exibidos.stream()
+                    .map(this::linhaCsv)
+                    .collect(Collectors.joining("\n", CABECALHO_CSV, "\n"));
+
+            Files.writeString(arquivo.toPath(), linhas, StandardCharsets.UTF_8);
+
+            Alertas.mostrar(
+                    Alert.AlertType.INFORMATION,
+                    TITULO,
+                    "Relatório exportado com sucesso."
+            );
+        } catch (IOException e) {
+            Alertas.mostrar(
+                    Alert.AlertType.ERROR,
+                    TITULO,
+                    "Não foi possível gravar o arquivo. Verifique se ele não está aberto em outro programa."
+            );
+        }
     }
 
-    @FXML private void limparFiltros() { dataInicio.setValue(null); dataFim.setValue(null); txtCliente.clear(); comboStatus.setValue("Todos"); filtrar(); }
-    @FXML private void exportarCsv() {
-        if (exibidos.isEmpty()) { alerta(Alert.AlertType.INFORMATION, "Não há registros para exportar."); return; }
-        FileChooser chooser = new FileChooser(); chooser.setTitle("Exportar relatório CSV"); chooser.setInitialFileName("relatorio_pedidos.csv");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Arquivo CSV", "*.csv"));
-        File arquivo = chooser.showSaveDialog(tabela.getScene().getWindow());
-        if (arquivo == null) return;
-        try {
-            StringBuilder csv = new StringBuilder("\uFEFFPedido;Cliente;Data;Status;Total\n");
-            for (Pedido p : exibidos) {
-                csv.append(p.getId()).append(';').append(campo(p.getCliente().getNome())).append(';')
-                        .append(p.getDataHora().format(fmt)).append(';').append(p.getStatus().name()).append(';')
-                        .append(p.getValorTotal().toString().replace('.', ',')).append('\n');
-            }
-            Files.writeString(arquivo.toPath(), csv.toString(), StandardCharsets.UTF_8);
-            alerta(Alert.AlertType.INFORMATION, "Relatório exportado com sucesso.");
-        } catch (Exception e) { alerta(Alert.AlertType.ERROR, "Falha ao exportar: " + e.getMessage()); }
+    private String linhaCsv(Pedido pedido) {
+        String cliente = pedido.getCliente().getNome().replace("\"", "\"\"");
+        String total = pedido.getValorTotal()
+                .setScale(2, RoundingMode.HALF_UP)
+                .toString()
+                .replace('.', ',');
+
+        return String.join(";",
+                String.valueOf(pedido.getId()),
+                "\"" + cliente + "\"",
+                Formatador.dataHora(pedido.getDataHora()),
+                pedido.getStatus().toString(),
+                total
+        );
     }
-    private String campo(String valor) { return "\"" + valor.replace("\"", "\"\"") + "\""; }
-    @FXML private void voltarAoMenu() { navegar("/view/principal.fxml"); }
-    private void navegar(String caminho) { try { Parent p = FXMLLoader.load(getClass().getResource(caminho)); tabela.getScene().setRoot(p); } catch (Exception e) { alerta(Alert.AlertType.ERROR, e.getMessage()); } }
-    private void alerta(Alert.AlertType tipo, String msg) { Alert a = new Alert(tipo); a.setTitle("Relatórios"); a.setHeaderText(null); a.setContentText(msg); a.showAndWait(); }
+
+    @FXML
+    private void voltarAoMenu() {
+        Navegador.abrirMenu(tabela);
+    }
 }

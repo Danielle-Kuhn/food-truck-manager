@@ -61,7 +61,8 @@
                     <Button text="Limpar"
                             onAction="#limpar"/>
 
-                    <Button text="Excluir selecionado"
+                    <Button fx:id="btnExcluir"
+                            text="Excluir selecionado"
                             onAction="#excluir"
                             style="-fx-background-color: #c62828; -fx-text-fill: white;"/>
                 </HBox>

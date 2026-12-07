@@ -90,7 +90,8 @@
                 </TableView>
 
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Button text="Remover item"
+                    <Button fx:id="btnRemoverItem"
+                            text="Remover item"
                             onAction="#removerItem"
                             style="-fx-background-color: #c62828; -fx-text-fill: white;"/>
 
@@ -163,7 +164,8 @@
                           promptText="Selecione o status"
                           prefWidth="190"/>
 
-                <Button text="Atualizar status"
+                <Button fx:id="btnAtualizarStatus"
+                        text="Atualizar status"
                         onAction="#atualizarStatus"
                         style="-fx-background-color: #1565c0; -fx-text-fill: white;"/>
             </HBox>
