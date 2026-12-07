@@ -4,19 +4,19 @@ import com.food_truck.persistencia.JPAUtil;
 import com.food_truck.service.AutenticacaoService;
 
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
-import javafx.stage.Stage;
 import javafx.scene.control.Alert;
+import javafx.stage.Stage;
 
 public class App extends Application {
 
     @Override
-    public void start(Stage stage) throws Exception {
+    public void start(Stage stage) {
 
         try {
             JPAUtil.getFactory();
-            System.out.println("Hibernate e SQLite inicializados!");
 
             new AutenticacaoService().garantirAdministradorInicial();
 
@@ -26,13 +26,9 @@ public class App extends Application {
 
             Scene scene = new Scene(fxmlLoader.load(), 900, 700);
 
-            stage.setTitle("Food Truck Manager | Acesso");
+            stage.setTitle("Food Truck Manager");
             stage.setScene(scene);
             stage.show();
-
-            stage.setOnCloseRequest(event ->
-                    JPAUtil.fecharConexao()
-            );
 
         } catch (Exception e) {
             e.printStackTrace();
@@ -40,11 +36,19 @@ public class App extends Application {
             Alert alerta = new Alert(Alert.AlertType.ERROR);
             alerta.setTitle("Erro de inicialização");
             alerta.setHeaderText("Não foi possível iniciar o sistema.");
-            alerta.setContentText(e.getMessage());
+            alerta.setContentText(
+                    "Verifique se o arquivo foodtruck.db não está corrompido "
+                    + "e se a pasta do projeto permite gravação."
+            );
             alerta.showAndWait();
 
-            JPAUtil.fecharConexao();
+            Platform.exit();
         }
+    }
+
+    @Override
+    public void stop() {
+        JPAUtil.fecharConexao();
     }
 
     public static void main(String[] args) {

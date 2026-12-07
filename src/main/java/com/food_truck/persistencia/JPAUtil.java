@@ -5,16 +5,22 @@ import jakarta.persistence.Persistence;
 
 public class JPAUtil {
 
-    private static final EntityManagerFactory FACTORY =
-            Persistence.createEntityManagerFactory("foodtruckPU");
+    private static EntityManagerFactory factory;
 
-    public static EntityManagerFactory getFactory() {
-        return FACTORY;
+    private JPAUtil() {
     }
 
-    public static void fecharConexao() {
-        if (FACTORY.isOpen()) {
-            FACTORY.close();
+    // Criada no primeiro uso para que uma falha no banco possa ser tratada por quem chamou.
+    public static synchronized EntityManagerFactory getFactory() {
+        if (factory == null) {
+            factory = Persistence.createEntityManagerFactory("foodtruckPU");
+        }
+        return factory;
+    }
+
+    public static synchronized void fecharConexao() {
+        if (factory != null && factory.isOpen()) {
+            factory.close();
         }
     }
 }
