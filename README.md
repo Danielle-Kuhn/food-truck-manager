@@ -111,4 +111,5 @@ Ao registrar um pedido, o repositório carrega cliente e produtos gerenciados, c
 ![Relatórios](docs/imagens/relatorios.png)
 
 ## Vídeo de apresentação
-**PREENCHER COM O LINK DO VÍDEO**
+[**Food Truck Video**
+](https://youtu.be/d4JM6RjY_AQ)
