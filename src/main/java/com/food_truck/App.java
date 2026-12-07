@@ -18,10 +18,12 @@ public class App extends Application {
         try {
             JPAUtil.getFactory();
 
-            new AutenticacaoService().garantirAdministradorInicial();
+            String telaInicial = new AutenticacaoService().isPrimeiroAcesso()
+                    ? "/view/primeiro-acesso.fxml"
+                    : "/view/login.fxml";
 
             FXMLLoader fxmlLoader = new FXMLLoader(
-                    App.class.getResource("/view/login.fxml")
+                    App.class.getResource(telaInicial)
             );
 
             Scene scene = new Scene(fxmlLoader.load(), 900, 700);
