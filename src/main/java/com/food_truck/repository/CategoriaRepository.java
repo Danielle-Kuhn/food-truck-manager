@@ -1,5 +1,6 @@
 package com.food_truck.repository;
 
+import com.food_truck.exception.RegraNegocioException;
 import com.food_truck.model.Categoria;
 import com.food_truck.persistencia.JPAUtil;
 
@@ -86,11 +87,29 @@ public class CategoriaRepository {
             Categoria categoria = em.find(Categoria.class, id);
 
             if (categoria == null) {
-                throw new IllegalArgumentException("Categoria não encontrada.");
+                throw new RegraNegocioException("Categoria não encontrada.");
+            }
+
+            // O SQLite não recebe chaves estrangeiras do Hibernate, então o vínculo é conferido aqui.
+            Long vinculos = em.createQuery(
+                    "SELECT COUNT(p) FROM Produto p WHERE p.categoria.id = :id",
+                    Long.class
+            )
+            .setParameter("id", id)
+            .getSingleResult();
+
+            if (vinculos > 0) {
+                throw new RegraNegocioException(
+                        "A categoria possui produtos vinculados e não pode ser excluída."
+                );
             }
 
             em.remove(categoria);
             transacao.commit();
+
+        } catch (RegraNegocioException e) {
+            transacao.rollback();
+            throw e;
 
         } catch (Exception e) {
             if (transacao.isActive()) {

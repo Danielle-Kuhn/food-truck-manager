@@ -1,6 +1,7 @@
 
 package com.food_truck.repository;
 
+import com.food_truck.exception.RegraNegocioException;
 import com.food_truck.model.Cliente;
 import com.food_truck.persistencia.JPAUtil;
 
@@ -92,11 +93,29 @@ public class ClienteRepository {
             Cliente cliente = em.find(Cliente.class, id);
 
             if (cliente == null) {
-                throw new IllegalArgumentException("Cliente não encontrado.");
+                throw new RegraNegocioException("Cliente não encontrado.");
+            }
+
+            // O SQLite não recebe chaves estrangeiras do Hibernate, então o vínculo é conferido aqui.
+            Long vinculos = em.createQuery(
+                    "SELECT COUNT(p) FROM Pedido p WHERE p.cliente.id = :id",
+                    Long.class
+            )
+            .setParameter("id", id)
+            .getSingleResult();
+
+            if (vinculos > 0) {
+                throw new RegraNegocioException(
+                        "O cliente possui pedidos registrados e não pode ser excluído."
+                );
             }
 
             em.remove(cliente);
             transacao.commit();
+
+        } catch (RegraNegocioException e) {
+            transacao.rollback();
+            throw e;
 
         } catch (Exception e) {
             if (transacao.isActive()) {
