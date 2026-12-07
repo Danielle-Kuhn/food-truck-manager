@@ -1,6 +1,7 @@
 
 package com.food_truck.repository;
 
+import com.food_truck.exception.RegraNegocioException;
 import com.food_truck.model.*;
 import com.food_truck.persistencia.JPAUtil;
 
@@ -25,7 +26,7 @@ public class PedidoRepository {
             );
 
             if (cliente == null) {
-                throw new IllegalArgumentException(
+                throw new RegraNegocioException(
                         "Cliente não encontrado."
                 );
             }
@@ -39,16 +40,16 @@ public class PedidoRepository {
                 );
 
                 if (produto == null) {
-                    throw new IllegalArgumentException(
+                    throw new RegraNegocioException(
                             "Um dos produtos do pedido não foi encontrado."
                     );
                 }
 
                 if (!produto.isDisponivel()) {
-                    throw new IllegalArgumentException("Produto indisponível: " + produto.getNome());
+                    throw new RegraNegocioException("Produto indisponível: " + produto.getNome());
                 }
                 if (produto.getEstoque() < item.getQuantidade()) {
-                    throw new IllegalArgumentException("Estoque insuficiente para " + produto.getNome()
+                    throw new RegraNegocioException("Estoque insuficiente para " + produto.getNome()
                             + ". Disponível: " + produto.getEstoque());
                 }
                 item.setProduto(produto);
@@ -65,12 +66,16 @@ public class PedidoRepository {
 
             tx.commit();
 
+        } catch (RegraNegocioException e) {
+            tx.rollback();
+            throw e;
+
         } catch (Exception e) {
             if (tx.isActive()) {
                 tx.rollback();
             }
             throw new RuntimeException(
-                    "Erro ao salvar pedido: " + e.getMessage(), e
+                    "Erro ao salvar pedido.", e
             );
         } finally {
             em.close();
@@ -146,21 +151,27 @@ public class PedidoRepository {
             Pedido pedido = em.createQuery(
                     "SELECT DISTINCT p FROM Pedido p LEFT JOIN FETCH p.itens i " +
                     "LEFT JOIN FETCH i.produto WHERE p.id = :id", Pedido.class)
-                    .setParameter("id", id).getSingleResult();
+                    .setParameter("id", id)
+                    .getResultList()
+                    .stream()
+                    .findFirst()
+                    .orElseThrow(() -> new RegraNegocioException("Pedido não encontrado."));
 
-            if (pedido == null) {
-                throw new IllegalArgumentException("Pedido não encontrado.");
+            if (pedido.getStatus().isEncerrado()) {
+                throw new RegraNegocioException(
+                        "Um pedido finalizado ou cancelado não pode mudar de status."
+                );
             }
 
-            if (pedido.getStatus() == StatusPedido.CANCELADO && novoStatus != StatusPedido.CANCELADO) {
-                throw new IllegalArgumentException("Um pedido cancelado não pode ser reaberto.");
-            }
-
-            if (novoStatus == StatusPedido.CANCELADO && pedido.getStatus() != StatusPedido.CANCELADO) {
+            if (novoStatus == StatusPedido.CANCELADO) {
                 for (ItemPedido item : pedido.getItens()) {
                     Produto produto = item.getProduto();
+
+                    // Só reativa o produto que ficou indisponível por falta de estoque.
+                    if (produto.getEstoque() == 0) {
+                        produto.setDisponivel(true);
+                    }
                     produto.setEstoque(produto.getEstoque() + item.getQuantidade());
-                    produto.setDisponivel(true);
                 }
             }
 
@@ -168,12 +179,16 @@ public class PedidoRepository {
 
             tx.commit();
 
+        } catch (RegraNegocioException e) {
+            tx.rollback();
+            throw e;
+
         } catch (Exception e) {
             if (tx.isActive()) {
                 tx.rollback();
             }
             throw new RuntimeException(
-                    "Erro ao atualizar pedido: " + e.getMessage(), e
+                    "Erro ao atualizar pedido.", e
             );
         } finally {
             em.close();
