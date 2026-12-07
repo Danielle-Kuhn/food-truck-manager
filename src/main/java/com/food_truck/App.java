@@ -27,6 +27,9 @@ public class App extends Application {
             );
 
             Scene scene = new Scene(fxmlLoader.load(), 900, 700);
+            scene.getStylesheets().add(
+                    App.class.getResource("/view/estilo.css").toExternalForm()
+            );
 
             stage.setTitle("Food Truck Manager");
             stage.setScene(scene);

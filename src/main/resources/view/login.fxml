@@ -1,20 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.food_truck.controller.LoginController"
-            style="-fx-background-color: #f4f6f8;">
+            styleClass="tela">
     <center>
         <VBox alignment="CENTER" spacing="14" maxWidth="340" maxHeight="-Infinity"
-              style="-fx-background-color: white; -fx-background-radius: 12;">
+              styleClass="cartao">
             <padding><Insets top="32" right="34" bottom="32" left="34"/></padding>
-            <Label text="FOOD TRUCK MANAGER" style="-fx-font-size: 23px; -fx-font-weight: bold; -fx-text-fill: #263238;"/>
-            <Label text="Acesse sua conta" style="-fx-text-fill: #607d8b;"/>
+            <Label text="FOOD TRUCK MANAGER" styleClass="marca-login"/>
+            <Label text="Acesse sua conta" styleClass="texto-auxiliar"/>
             <TextField fx:id="txtUsuario" promptText="Usuário" maxWidth="Infinity"/>
             <PasswordField fx:id="txtSenha" promptText="Senha" maxWidth="Infinity" onAction="#entrar"/>
             <Button text="Entrar" onAction="#entrar" maxWidth="Infinity"
-                    style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 10;"/>
+                    styleClass="botao-sucesso"/>
         </VBox>
     </center>
 </BorderPane>

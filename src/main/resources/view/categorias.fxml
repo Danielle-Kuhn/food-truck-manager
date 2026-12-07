@@ -13,23 +13,23 @@
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.food_truck.controller.CategoriaController"
-            style="-fx-background-color: #f4f6f8;">
+            styleClass="tela">
 
     <top>
         <VBox spacing="6"
-            style="-fx-background-color: #263238;">
+            styleClass="cabecalho">
 
             <padding>
                 <Insets top="20" right="20" bottom="20" left="20"/>
             </padding>
             <Label text="Gerenciamento de Categorias"
-                   style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;"/>
+                   styleClass="titulo-cabecalho"/>
             <Label text="Cadastre e organize as categorias dos produtos."
-                   style="-fx-text-fill: #cfd8dc; -fx-font-size: 13px;"/>
+                   styleClass="subtitulo-cabecalho"/>
             <Button text="Voltar ao menu"
                 onAction="#voltarAoMenu"
                 maxWidth="150"
-                style="-fx-background-color: #546e7a; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                styleClass="botao-voltar"/>
         </VBox>
     </top>
 
@@ -41,9 +41,9 @@
             </padding>
 
             <VBox spacing="8"
-                  style="-fx-background-color: white; -fx-background-radius: 8; -fx-padding: 18;">
+                  styleClass="painel">
                 <Label text="Dados da categoria"
-                       style="-fx-font-size: 17px; -fx-font-weight: bold;"/>
+                       styleClass="secao"/>
 
                 <Label text="Nome"/>
                 <TextField fx:id="txtNome"
@@ -57,7 +57,7 @@
                     <Button fx:id="btnSalvar"
                             text="Cadastrar"
                             onAction="#salvar"
-                            style="-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;"/>
+                            styleClass="botao-sucesso"/>
 
                     <Button text="Limpar"
                             onAction="#limpar"/>
@@ -65,12 +65,12 @@
                     <Button fx:id="btnExcluir"
                             text="Excluir selecionada"
                             onAction="#excluir"
-                            style="-fx-background-color: #c62828; -fx-text-fill: white;"/>
+                            styleClass="botao-perigo"/>
                 </HBox>
             </VBox>
 
             <Label text="Categorias cadastradas"
-                   style="-fx-font-size: 17px; -fx-font-weight: bold;"/>
+                   styleClass="secao"/>
 
             <TextField fx:id="txtPesquisa"
                        promptText="Pesquisar categoria pelo nome..."/>
