@@ -166,3 +166,17 @@
 .indicador-vermelho {
     -fx-text-fill: #c62828;
 }
+
+/* Gráfico do dashboard */
+.grafico .chart-plot-background {
+    -fx-background-color: transparent;
+}
+
+.grafico .chart-horizontal-grid-lines {
+    -fx-stroke: #e0e4e7;
+}
+
+.grafico .chart-bar {
+    -fx-background-color: #2e7d32;
+    -fx-background-radius: 4 4 0 0;
+}

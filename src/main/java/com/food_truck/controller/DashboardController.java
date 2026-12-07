@@ -9,9 +9,11 @@ import com.food_truck.util.Alertas;
 import com.food_truck.util.Formatador;
 import com.food_truck.util.Navegador;
 
+import javafx.beans.binding.Bindings;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.chart.BarChart;
+import javafx.scene.chart.CategoryAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
@@ -28,18 +30,36 @@ public class DashboardController {
 
     private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("dd/MM");
 
+    private static final double LARGURA_MAXIMA_BARRA = 70;
+    private static final double ESPACO_MINIMO = 10;
+
     @FXML private Label lblPedidos;
     @FXML private Label lblFaturamento;
     @FXML private Label lblClientes;
     @FXML private Label lblEstoqueBaixo;
     @FXML private BarChart<String, Number> graficoVendas;
+    @FXML private CategoryAxis eixoDias;
 
     private final PedidoService pedidoService = new PedidoService();
     private final ProdutoService produtoService = new ProdutoService();
 
     @FXML
     public void initialize() {
+        limitarLarguraDasBarras();
         atualizar();
+    }
+
+    // Sem o limite, poucos dias de venda geram barras que ocupam a tela inteira.
+    private void limitarLarguraDasBarras() {
+        graficoVendas.categoryGapProperty().bind(
+                Bindings.createDoubleBinding(
+                        () -> Math.max(
+                                ESPACO_MINIMO,
+                                eixoDias.getCategorySpacing() - LARGURA_MAXIMA_BARRA
+                        ),
+                        eixoDias.categorySpacingProperty()
+                )
+        );
     }
 
     @FXML

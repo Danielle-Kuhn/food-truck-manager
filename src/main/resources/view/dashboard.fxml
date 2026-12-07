@@ -5,24 +5,79 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<BorderPane xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+<BorderPane xmlns="http://javafx.com/javafx/21"
+            xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.food_truck.controller.DashboardController"
             styleClass="tela">
-    <top><VBox spacing="8" styleClass="cabecalho"><padding><Insets top="16" right="20" bottom="16" left="20"/></padding>
-        <Label text="Dashboard de vendas" styleClass="titulo-cabecalho"/>
-        <HBox spacing="10"><Button text="Voltar ao menu" onAction="#voltarAoMenu" styleClass="botao-voltar"/><Button text="Relatórios" onAction="#abrirRelatorios"/><Button text="Atualizar" onAction="#atualizar"/></HBox>
-    </VBox></top>
-    <center><VBox spacing="14"><padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
-        <GridPane hgap="12" vgap="12">
-            <VBox GridPane.columnIndex="0" styleClass="painel" spacing="6"><Label text="Pedidos"/><Label fx:id="lblPedidos" text="0" styleClass="indicador, indicador-azul"/></VBox>
-            <VBox GridPane.columnIndex="1" styleClass="painel" spacing="6"><Label text="Faturamento"/><Label fx:id="lblFaturamento" text="R$ 0,00" styleClass="indicador, indicador-verde"/></VBox>
-            <VBox GridPane.columnIndex="2" styleClass="painel" spacing="6"><Label text="Clientes atendidos"/><Label fx:id="lblClientes" text="0" styleClass="indicador, indicador-roxo"/></VBox>
-            <VBox GridPane.columnIndex="3" styleClass="painel" spacing="6"><Label text="Produtos com estoque baixo"/><Label fx:id="lblEstoqueBaixo" text="0" styleClass="indicador, indicador-vermelho"/></VBox>
-        </GridPane>
-        <Label text="Faturamento por dia" styleClass="secao"/>
-        <BarChart fx:id="graficoVendas" VBox.vgrow="ALWAYS" animated="false">
-            <xAxis><CategoryAxis label="Dia"/></xAxis>
-            <yAxis><NumberAxis label="Valor (R$)" forceZeroInRange="true"/></yAxis>
-        </BarChart>
-    </VBox></center>
+
+    <top>
+        <VBox spacing="8" styleClass="cabecalho">
+            <padding>
+                <Insets top="16" right="20" bottom="16" left="20"/>
+            </padding>
+
+            <Label text="Dashboard de vendas" styleClass="titulo-cabecalho"/>
+
+            <HBox spacing="10">
+                <Button text="Voltar ao menu" onAction="#voltarAoMenu" styleClass="botao-voltar"/>
+                <Button text="Relatórios" onAction="#abrirRelatorios" styleClass="botao-voltar"/>
+                <Button text="Atualizar" onAction="#atualizar" styleClass="botao-voltar"/>
+            </HBox>
+        </VBox>
+    </top>
+
+    <center>
+        <VBox spacing="14">
+            <padding>
+                <Insets top="18" right="20" bottom="18" left="20"/>
+            </padding>
+
+            <GridPane hgap="12">
+                <columnConstraints>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
+                    <ColumnConstraints percentWidth="25"/>
+                </columnConstraints>
+
+                <VBox GridPane.columnIndex="0" styleClass="painel" spacing="6">
+                    <Label text="Pedidos"/>
+                    <Label fx:id="lblPedidos" text="0" styleClass="indicador, indicador-azul"/>
+                </VBox>
+
+                <VBox GridPane.columnIndex="1" styleClass="painel" spacing="6">
+                    <Label text="Faturamento"/>
+                    <Label fx:id="lblFaturamento" text="R$ 0,00" styleClass="indicador, indicador-verde"/>
+                </VBox>
+
+                <VBox GridPane.columnIndex="2" styleClass="painel" spacing="6">
+                    <Label text="Clientes atendidos"/>
+                    <Label fx:id="lblClientes" text="0" styleClass="indicador, indicador-roxo"/>
+                </VBox>
+
+                <VBox GridPane.columnIndex="3" styleClass="painel" spacing="6">
+                    <Label text="Produtos com estoque baixo"/>
+                    <Label fx:id="lblEstoqueBaixo" text="0" styleClass="indicador, indicador-vermelho"/>
+                </VBox>
+            </GridPane>
+
+            <VBox spacing="8" VBox.vgrow="ALWAYS" styleClass="painel">
+                <Label text="Faturamento por dia" styleClass="secao"/>
+
+                <BarChart fx:id="graficoVendas"
+                          VBox.vgrow="ALWAYS"
+                          animated="false"
+                          legendVisible="false"
+                          verticalGridLinesVisible="false"
+                          styleClass="grafico">
+                    <xAxis>
+                        <CategoryAxis fx:id="eixoDias"/>
+                    </xAxis>
+                    <yAxis>
+                        <NumberAxis label="Valor (R$)" forceZeroInRange="true" minorTickVisible="false"/>
+                    </yAxis>
+                </BarChart>
+            </VBox>
+        </VBox>
+    </center>
 </BorderPane>
