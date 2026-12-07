@@ -85,6 +85,15 @@ Ao registrar um pedido, o repositório carrega cliente e produtos gerenciados, c
    ```
 4. Cadastre o administrador na primeira execução e faça login.
 
+
+## Dados de exemplo (opcional)
+O banco é criado vazio na primeira execução. Para carregar dados fictícios:
+1. Execute o sistema uma vez, cadastre o administrador e feche.
+2. Abra o arquivo `foodtruck.db` no DB Browser for SQLite.
+3. Na aba "Executar SQL", execute o conteúdo de `docs/dados-exemplo.sql` e salve as modificações.
+
+O script substitui os cadastros existentes e mantém os usuários.
+
 ## Diagrama de classes
 ![Diagrama de classes](docs/diagrama-classes.png)
 
